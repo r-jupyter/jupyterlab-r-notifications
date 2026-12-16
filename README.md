@@ -39,7 +39,7 @@ the extension implements it, and other frontends can too.
 - **Progress:** JupyterLab doesn't draw a notification's progress on its
   toast, so the message shows it, as in `Fitting models (50%)`.
 - **Emoji:** a notification's emoji shows before its message, larger, as
-  in `notify("All tests pass", emoji = "peacock")`. JupyterLab has no place
+  in `notify("All tests pass", emoji = "🎉")`. JupyterLab has no place
   for an icon of one's own: the extension enlarges the first letter of the
   notification's toast, which it selects by the id JupyterLab gives the
   toast. If JupyterLab stops giving it, the emoji shows at the size of the
