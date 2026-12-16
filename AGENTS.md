@@ -15,6 +15,8 @@ extension template (`.copier-answers.yml`).
   per page.
 - `src/jupyterlab.ts`: how a notification of the protocol looks in
   JupyterLab (types, message, toast duration).
+- `src/capabilities.ts`: tells kernels that the frontend shows notifications,
+  through jupyterlab-frontend-capabilities' command, when it is installed.
 - `src/index.ts`: the plugin; registers the comm target on the kernels of
   notebooks and consoles.
 
