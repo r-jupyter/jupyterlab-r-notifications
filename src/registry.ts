@@ -59,7 +59,7 @@ export class NotificationRegistry {
       return;
     }
     const changes: INotificationUpdate = {};
-    for (const field of ['message', 'type', 'progress'] as const) {
+    for (const field of ['message', 'type', 'progress', 'emoji'] as const) {
       const value = update[field];
       if (value !== undefined && value !== entry.notification[field]) {
         (changes as Record<string, unknown>)[field] = value;

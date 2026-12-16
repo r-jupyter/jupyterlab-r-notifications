@@ -17,8 +17,7 @@ export const NOTIFICATION_TYPES = [
   'success',
   'warning',
   'error',
-  'in-progress',
-  'peacock'
+  'in-progress'
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -29,6 +28,7 @@ export interface INotificationRequest {
   message: string;
   type: NotificationType;
   progress?: number;
+  emoji?: string;
 }
 
 /** The fields an update changes; absent fields are unchanged. */
@@ -36,6 +36,7 @@ export interface INotificationUpdate {
   message?: string;
   type?: NotificationType;
   progress?: number;
+  emoji?: string;
 }
 
 /** What to do with the data of a comm_open. */
@@ -49,6 +50,16 @@ export type CommMessage =
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * An emoji, or undefined. R sends the emoji itself; anything longer than a
+ * short sequence (flags, skin tones, families) is ignored.
+ */
+function parseEmoji(emoji: unknown): string | undefined {
+  return typeof emoji === 'string' && emoji !== '' && emoji.length <= 16
+    ? emoji
+    : undefined;
 }
 
 /** An unknown type shows as 'default'. */
@@ -73,7 +84,7 @@ export function parseCreate(data: unknown): ParseResult {
   if (!isRecord(data)) {
     return { ok: false, reason: 'invalid' };
   }
-  const { version, id, message, type, progress } = data;
+  const { version, id, message, type, progress, emoji } = data;
   if (typeof version !== 'number' || !PROTOCOL_VERSIONS.includes(version)) {
     return { ok: false, reason: 'unsupported-version' };
   }
@@ -88,6 +99,10 @@ export function parseCreate(data: unknown): ParseResult {
   const parsedProgress = parseProgress(progress);
   if (parsedProgress !== undefined) {
     notification.progress = parsedProgress;
+  }
+  const parsedEmoji = parseEmoji(emoji);
+  if (parsedEmoji !== undefined) {
+    notification.emoji = parsedEmoji;
   }
   return { ok: true, notification };
 }
@@ -116,6 +131,10 @@ export function parseMessage(data: unknown): CommMessage | null {
   const progress = parseProgress(data.progress);
   if (progress !== undefined) {
     update.progress = progress;
+  }
+  const emoji = parseEmoji(data.emoji);
+  if (emoji !== undefined) {
+    update.emoji = emoji;
   }
   return { method: 'update', update };
 }

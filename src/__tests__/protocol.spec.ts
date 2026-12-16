@@ -1,5 +1,5 @@
 import { parseCreate, parseMessage } from '../protocol';
-import { autoClose, jupyterLabMessage, jupyterLabType } from '../jupyterlab';
+import { autoClose, emojiRule, jupyterLabMessage } from '../jupyterlab';
 import { INotifier, NotificationRegistry } from '../registry';
 
 describe('parseCreate', () => {
@@ -109,6 +109,29 @@ describe('NotificationRegistry', () => {
 });
 
 describe('progress and updates', () => {
+  it('reads an emoji, and ignores one that is not a short string', () => {
+    const base = { version: 1, id: 'a', message: 'm' };
+    expect(parseCreate({ ...base, emoji: '\u{1F99A}' })).toEqual({
+      ok: true,
+      notification: {
+        id: 'a',
+        message: 'm',
+        type: 'default',
+        emoji: '\u{1F99A}'
+      }
+    });
+    for (const emoji of [1, '', 'x'.repeat(17)]) {
+      expect(parseCreate({ ...base, emoji })).toEqual({
+        ok: true,
+        notification: { id: 'a', message: 'm', type: 'default' }
+      });
+    }
+    expect(parseMessage({ method: 'update', emoji: '\u2705' })).toEqual({
+      method: 'update',
+      update: { emoji: '\u2705' }
+    });
+  });
+
   it('reads a progress, and ignores one out of range', () => {
     const base = { version: 1, id: 'a', message: 'm', type: 'in-progress' };
     expect(parseCreate({ ...base, progress: 0.5 })).toEqual({
@@ -195,21 +218,46 @@ describe('NotificationRegistry updates', () => {
 });
 
 describe('JupyterLab', () => {
-  it('shows a peacock as a default notification with a peacock', () => {
-    expect(jupyterLabType('peacock')).toBe('default');
-    expect(jupyterLabMessage('All tests pass', 'peacock')).toBe(
-      '\u{1F99A} All tests pass'
+  it('shows the emoji before the message', () => {
+    expect(
+      jupyterLabMessage({
+        message: 'All tests pass',
+        type: 'success',
+        emoji: '\u{1F99A}'
+      })
+    ).toBe('\u{1F99A} All tests pass');
+    expect(jupyterLabMessage({ message: 'Done', type: 'success' })).toBe(
+      'Done'
     );
-    expect(jupyterLabType('success')).toBe('success');
-    expect(jupyterLabMessage('Done', 'success')).toBe('Done');
+    expect(
+      jupyterLabMessage({
+        message: 'Fitting',
+        type: 'in-progress',
+        progress: 0.25,
+        emoji: '\u23F3'
+      })
+    ).toBe('\u23F3 Fitting (25%)');
+  });
+
+  it('selects the toast of a notification to enlarge its emoji', () => {
+    expect(emojiRule('a-b')).toContain('.Toastify__toast[id="a-b"]');
+    expect(emojiRule('a"b')).toContain('[id="a\\"b"]');
   });
 
   it('shows the progress in the message while in progress', () => {
-    expect(jupyterLabMessage('Fitting', 'in-progress', 0.5)).toBe(
-      'Fitting (50%)'
+    expect(
+      jupyterLabMessage({
+        message: 'Fitting',
+        type: 'in-progress',
+        progress: 0.5
+      })
+    ).toBe('Fitting (50%)');
+    expect(jupyterLabMessage({ message: 'Fitting', type: 'in-progress' })).toBe(
+      'Fitting'
     );
-    expect(jupyterLabMessage('Fitting', 'in-progress')).toBe('Fitting');
-    expect(jupyterLabMessage('Fitted', 'success', 1)).toBe('Fitted');
+    expect(
+      jupyterLabMessage({ message: 'Fitted', type: 'success', progress: 1 })
+    ).toBe('Fitted');
   });
 
   it('keeps errors and progress until they are dismissed', () => {

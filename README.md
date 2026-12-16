@@ -38,8 +38,12 @@ the extension implements it, and other frontends can too.
   notification centre.
 - **Progress:** JupyterLab doesn't draw a notification's progress on its
   toast, so the message shows it, as in `Fitting models (50%)`.
-- **Peacock:** JupyterLab has no peacock type, so a peacock shows as a
-  default notification with a 🦚.
+- **Emoji:** a notification's emoji shows before its message, larger, as
+  in `notify("All tests pass", emoji = "peacock")`. JupyterLab has no place
+  for an icon of one's own: the extension enlarges the first letter of the
+  notification's toast, which it selects by the id JupyterLab gives the
+  toast. If JupyterLab stops giving it, the emoji shows at the size of the
+  text.
 - **Once per page:** a notebook and a console on the same kernel both receive
   each notification. It shows once.
 - **Without the extension:** JupyterLab closes the comm, and the notification

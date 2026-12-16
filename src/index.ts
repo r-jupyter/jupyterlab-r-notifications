@@ -14,28 +14,30 @@ import {
   parseMessage
 } from './protocol';
 import { INotifier, NotificationRegistry } from './registry';
-import { autoClose, jupyterLabMessage, jupyterLabType } from './jupyterlab';
+import { EmojiStyles, autoClose, jupyterLabMessage } from './jupyterlab';
+
+const emojiStyles = new EmojiStyles();
 
 /** Shows notifications with JupyterLab's notification system. */
 const notifier: INotifier = {
-  emit: ({ message, type, progress }) =>
-    Notification.emit(
-      jupyterLabMessage(message, type, progress),
-      jupyterLabType(type),
+  emit: notification => {
+    const id = Notification.emit(
+      jupyterLabMessage(notification),
+      notification.type,
       {
-        autoClose: autoClose(type),
-        progress
+        autoClose: autoClose(notification.type),
+        progress: notification.progress
       }
-    ),
+    );
+    emojiStyles.set(id, notification.emoji !== undefined);
+    return id;
+  },
   update: (id, changes, current) => {
+    emojiStyles.set(id, current.emoji !== undefined);
     Notification.update({
       id,
-      message: jupyterLabMessage(
-        current.message,
-        current.type,
-        current.progress
-      ),
-      type: jupyterLabType(current.type),
+      message: jupyterLabMessage(current),
+      type: current.type,
       progress: current.progress,
       // A new type has its own toast duration: a finished computation's
       // notification goes away, an error stays.
@@ -44,7 +46,10 @@ const notifier: INotifier = {
         : {})
     });
   },
-  dismiss: id => Notification.dismiss(id)
+  dismiss: id => {
+    emojiStyles.delete(id);
+    Notification.dismiss(id);
+  }
 };
 
 /**
@@ -120,6 +125,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     Notification.manager.changed.connect((_, change) => {
       if (change.type === 'removed') {
         registry.forget(change.notification.id);
+        emojiStyles.delete(change.notification.id);
       }
     });
 
