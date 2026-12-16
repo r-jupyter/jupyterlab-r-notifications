@@ -1,4 +1,5 @@
-import { parseCreate } from '../protocol';
+import { parseCreate, parseMessage } from '../protocol';
+import { autoClose, emojiRule, jupyterLabMessage } from '../jupyterlab';
 import { INotifier, NotificationRegistry } from '../registry';
 
 describe('parseCreate', () => {
@@ -62,13 +63,22 @@ describe('parseCreate', () => {
 describe('NotificationRegistry', () => {
   const makeRegistry = () => {
     const emitted: string[] = [];
+    const updates: unknown[] = [];
+    const dismissed: string[] = [];
     const notifier: INotifier = {
       emit: ({ message }) => {
         emitted.push(message);
         return `n${emitted.length}`;
-      }
+      },
+      update: (id, changes, current) => updates.push({ id, changes, current }),
+      dismiss: id => dismissed.push(id)
     };
-    return { registry: new NotificationRegistry(notifier), emitted };
+    return {
+      registry: new NotificationRegistry(notifier),
+      emitted,
+      updates,
+      dismissed
+    };
   };
 
   it('shows a notification once per kernel and id', () => {
@@ -95,5 +105,164 @@ describe('NotificationRegistry', () => {
 
     registry.create('k1', notification);
     expect(emitted).toEqual(['hi', 'hi']);
+  });
+});
+
+describe('progress and updates', () => {
+  it('reads an emoji, and ignores one that is not a short string', () => {
+    const base = { version: 1, id: 'a', message: 'm' };
+    expect(parseCreate({ ...base, emoji: '\u{1F99A}' })).toEqual({
+      ok: true,
+      notification: {
+        id: 'a',
+        message: 'm',
+        type: 'default',
+        emoji: '\u{1F99A}'
+      }
+    });
+    for (const emoji of [1, '', 'x'.repeat(17)]) {
+      expect(parseCreate({ ...base, emoji })).toEqual({
+        ok: true,
+        notification: { id: 'a', message: 'm', type: 'default' }
+      });
+    }
+    expect(parseMessage({ method: 'update', emoji: '\u2705' })).toEqual({
+      method: 'update',
+      update: { emoji: '\u2705' }
+    });
+  });
+
+  it('reads a progress, and ignores one out of range', () => {
+    const base = { version: 1, id: 'a', message: 'm', type: 'in-progress' };
+    expect(parseCreate({ ...base, progress: 0.5 })).toEqual({
+      ok: true,
+      notification: {
+        id: 'a',
+        message: 'm',
+        type: 'in-progress',
+        progress: 0.5
+      }
+    });
+    expect(parseCreate({ ...base, progress: 2 })).toEqual({
+      ok: true,
+      notification: { id: 'a', message: 'm', type: 'in-progress' }
+    });
+  });
+
+  it('reads updates and dismissals, and ignores other messages', () => {
+    expect(
+      parseMessage({ method: 'update', progress: 0.5, type: 'success' })
+    ).toEqual({ method: 'update', update: { progress: 0.5, type: 'success' } });
+    expect(parseMessage({ method: 'update', message: 'done' })).toEqual({
+      method: 'update',
+      update: { message: 'done' }
+    });
+    expect(parseMessage({ method: 'dismiss' })).toEqual({ method: 'dismiss' });
+    expect(parseMessage({ method: 'explode' })).toBeNull();
+    expect(parseMessage('dismiss')).toBeNull();
+  });
+});
+
+describe('NotificationRegistry updates', () => {
+  const makeRegistry = () => {
+    const updates: { id: string; changes: unknown; current: unknown }[] = [];
+    const dismissed: string[] = [];
+    const notifier: INotifier = {
+      emit: () => 'n1',
+      update: (id, changes, current) => updates.push({ id, changes, current }),
+      dismiss: id => dismissed.push(id)
+    };
+    const registry = new NotificationRegistry(notifier);
+    registry.create('k1', { id: 'a', message: 'Fitting', type: 'in-progress' });
+    return { registry, updates, dismissed };
+  };
+
+  it('applies an update once, even when two connections receive it', () => {
+    const { registry, updates } = makeRegistry();
+
+    registry.update('k1', 'a', { progress: 0.5 });
+    registry.update('k1', 'a', { progress: 0.5 });
+
+    expect(updates).toEqual([
+      {
+        id: 'n1',
+        changes: { progress: 0.5 },
+        current: {
+          id: 'a',
+          message: 'Fitting',
+          type: 'in-progress',
+          progress: 0.5
+        }
+      }
+    ]);
+  });
+
+  it('ignores updates of notifications it does not show', () => {
+    const { registry, updates } = makeRegistry();
+
+    registry.update('k2', 'a', { progress: 0.5 });
+    registry.update('k1', 'b', { progress: 0.5 });
+
+    expect(updates).toEqual([]);
+  });
+
+  it('dismisses once, and forgets the notification', () => {
+    const { registry, dismissed } = makeRegistry();
+
+    registry.dismiss('k1', 'a');
+    registry.dismiss('k1', 'a');
+
+    expect(dismissed).toEqual(['n1']);
+    expect(registry.size).toBe(0);
+  });
+});
+
+describe('JupyterLab', () => {
+  it('shows the emoji before the message', () => {
+    expect(
+      jupyterLabMessage({
+        message: 'All tests pass',
+        type: 'success',
+        emoji: '\u{1F99A}'
+      })
+    ).toBe('\u{1F99A} All tests pass');
+    expect(jupyterLabMessage({ message: 'Done', type: 'success' })).toBe(
+      'Done'
+    );
+    expect(
+      jupyterLabMessage({
+        message: 'Fitting',
+        type: 'in-progress',
+        progress: 0.25,
+        emoji: '\u23F3'
+      })
+    ).toBe('\u23F3 Fitting (25%)');
+  });
+
+  it('selects the toast of a notification to enlarge its emoji', () => {
+    expect(emojiRule('a-b')).toContain('.Toastify__toast[id="a-b"]');
+    expect(emojiRule('a"b')).toContain('[id="a\\"b"]');
+  });
+
+  it('shows the progress in the message while in progress', () => {
+    expect(
+      jupyterLabMessage({
+        message: 'Fitting',
+        type: 'in-progress',
+        progress: 0.5
+      })
+    ).toBe('Fitting (50%)');
+    expect(jupyterLabMessage({ message: 'Fitting', type: 'in-progress' })).toBe(
+      'Fitting'
+    );
+    expect(
+      jupyterLabMessage({ message: 'Fitted', type: 'success', progress: 1 })
+    ).toBe('Fitted');
+  });
+
+  it('keeps errors and progress until they are dismissed', () => {
+    expect(autoClose('error')).toBe(false);
+    expect(autoClose('in-progress')).toBe(false);
+    expect(autoClose('success')).toBe(5000);
   });
 });

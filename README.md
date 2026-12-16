@@ -14,6 +14,13 @@ notifications: toasts, and the notification centre in the status bar.
 jupyter.notifications::notify("Hello, JupyterLab!")
 ```
 
+```r
+n <- jupyter.notifications::notify_progress("Fitting models")
+n$update(progress = 0.5)
+n$update("Models fitted", type = "success")
+n$dismiss()
+```
+
 The R package [jupyter.notifications](https://github.com/r-jupyter/jupyter.notifications)
 sends them. They leave nothing in the notebook, and they show while the cell is
 still running.
@@ -27,13 +34,24 @@ the extension implements it, and other frontends can too.
 
 - **No notification UI of its own:** the extension calls JupyterLab's
   `Notification` API. Notifications show as a toast for 5 seconds, errors
-  until they are dismissed, and stay in the notification centre.
+  and progress until they are dismissed or updated, and stay in the
+  notification centre.
+- **Progress:** JupyterLab doesn't draw a notification's progress on its
+  toast, so the message shows it, as in `Fitting models (50%)`.
+- **Emoji:** a notification's emoji shows before its message, larger, as
+  in `notify("All tests pass", emoji = "🎉")`. JupyterLab has no place
+  for an icon of one's own: the extension enlarges the first letter of the
+  notification's toast, which it selects by the id JupyterLab gives the
+  toast. If JupyterLab stops giving it, the emoji shows at the size of the
+  text.
 - **Once per page:** a notebook and a console on the same kernel both receive
   each notification. It shows once.
 - **Without the extension:** JupyterLab closes the comm, and the notification
   is not shown. R code runs the same.
 - **It knows nothing of R:** any kernel that speaks the protocol can send
   notifications.
+
+A tour: [examples/notifications.ipynb](examples/notifications.ipynb).
 
 ## Requirements
 
