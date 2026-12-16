@@ -4,7 +4,7 @@
 
 > [!NOTE]
 > Not released yet. It needs the next release of the
-> [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel, 0.12.0, which is
+> [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel, 1.0.0, which is
 > not out yet either.
 
 A JupyterLab extension that shows notifications from R, with JupyterLab's own
@@ -44,10 +44,16 @@ the extension implements it, and other frontends can too.
   notification's toast, which it selects by the id JupyterLab gives the
   toast. If JupyterLab stops giving it, the emoji shows at the size of the
   text.
-- **Once per page:** a notebook and a console on the same kernel both receive
-  each notification. It shows once.
+- **Once per page:** each notification shows once, also with a notebook and a
+  console on the same kernel. In a page, JupyterLab lets one connection per
+  kernel receive comms.
 - **Without the extension:** JupyterLab closes the comm, and the notification
   is not shown. R code runs the same.
+- **Kernels can tell it is there:** with
+  [jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities),
+  the extension tells kernels that the frontend shows notifications. When the
+  frontends say what they support, and none shows them, jupyter.notifications
+  prints the notification in the cell's output instead.
 - **It knows nothing of R:** any kernel that speaks the protocol can send
   notifications.
 
@@ -56,7 +62,9 @@ A tour: [examples/notifications.ipynb](examples/notifications.ipynb).
 ## Requirements
 
 - JupyterLab >= 4.0.0
-- The xeus-r kernel, 0.12.0 or later, and the R package jupyter.notifications.
+- The xeus-r kernel, 1.0.0 or later, and the R package jupyter.notifications.
+- Optionally, jupyterlab-frontend-capabilities, to tell kernels that the
+  frontend shows notifications.
 
 ## Install
 

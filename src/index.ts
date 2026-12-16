@@ -15,6 +15,7 @@ import {
 } from './protocol';
 import { INotifier, NotificationRegistry } from './registry';
 import { EmojiStyles, autoClose, jupyterLabMessage } from './jupyterlab';
+import { announceCapability } from './capabilities';
 
 const emojiStyles = new EmojiStyles();
 
@@ -120,6 +121,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
     consoles: IConsoleTracker | null
   ) => {
     const registry = new NotificationRegistry(notifier);
+
+    // Kernels can tell that this frontend shows them.
+    announceCapability(app, COMM_TARGET, PROTOCOL_VERSIONS);
     const registered = new WeakSet<Kernel.IKernelConnection>();
 
     Notification.manager.changed.connect((_, change) => {
