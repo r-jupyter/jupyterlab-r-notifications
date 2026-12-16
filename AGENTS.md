@@ -11,7 +11,10 @@ sends, with JupyterLab's own `Notification` API. Created from the JupyterLab
 extension template (`.copier-answers.yml`).
 
 - `src/protocol.ts`: the comm target and the parsing of its messages.
-- `src/registry.ts`: notifications by kernel and R id, shown once per page.
+- `src/registry.ts`: notifications by kernel and R id, shown and updated once
+  per page.
+- `src/jupyterlab.ts`: how a notification of the protocol looks in
+  JupyterLab (types, message, toast duration).
 - `src/index.ts`: the plugin; registers the comm target on the kernels of
   notebooks and consoles.
 

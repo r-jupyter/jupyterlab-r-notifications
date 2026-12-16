@@ -1,4 +1,5 @@
-import { parseCreate } from '../protocol';
+import { parseCreate, parseMessage } from '../protocol';
+import { autoClose, jupyterLabMessage, jupyterLabType } from '../jupyterlab';
 import { INotifier, NotificationRegistry } from '../registry';
 
 describe('parseCreate', () => {
@@ -62,13 +63,22 @@ describe('parseCreate', () => {
 describe('NotificationRegistry', () => {
   const makeRegistry = () => {
     const emitted: string[] = [];
+    const updates: unknown[] = [];
+    const dismissed: string[] = [];
     const notifier: INotifier = {
       emit: ({ message }) => {
         emitted.push(message);
         return `n${emitted.length}`;
-      }
+      },
+      update: (id, changes, current) => updates.push({ id, changes, current }),
+      dismiss: id => dismissed.push(id)
     };
-    return { registry: new NotificationRegistry(notifier), emitted };
+    return {
+      registry: new NotificationRegistry(notifier),
+      emitted,
+      updates,
+      dismissed
+    };
   };
 
   it('shows a notification once per kernel and id', () => {
@@ -95,5 +105,116 @@ describe('NotificationRegistry', () => {
 
     registry.create('k1', notification);
     expect(emitted).toEqual(['hi', 'hi']);
+  });
+});
+
+describe('progress and updates', () => {
+  it('reads a progress, and ignores one out of range', () => {
+    const base = { version: 1, id: 'a', message: 'm', type: 'in-progress' };
+    expect(parseCreate({ ...base, progress: 0.5 })).toEqual({
+      ok: true,
+      notification: {
+        id: 'a',
+        message: 'm',
+        type: 'in-progress',
+        progress: 0.5
+      }
+    });
+    expect(parseCreate({ ...base, progress: 2 })).toEqual({
+      ok: true,
+      notification: { id: 'a', message: 'm', type: 'in-progress' }
+    });
+  });
+
+  it('reads updates and dismissals, and ignores other messages', () => {
+    expect(
+      parseMessage({ method: 'update', progress: 0.5, type: 'success' })
+    ).toEqual({ method: 'update', update: { progress: 0.5, type: 'success' } });
+    expect(parseMessage({ method: 'update', message: 'done' })).toEqual({
+      method: 'update',
+      update: { message: 'done' }
+    });
+    expect(parseMessage({ method: 'dismiss' })).toEqual({ method: 'dismiss' });
+    expect(parseMessage({ method: 'explode' })).toBeNull();
+    expect(parseMessage('dismiss')).toBeNull();
+  });
+});
+
+describe('NotificationRegistry updates', () => {
+  const makeRegistry = () => {
+    const updates: { id: string; changes: unknown; current: unknown }[] = [];
+    const dismissed: string[] = [];
+    const notifier: INotifier = {
+      emit: () => 'n1',
+      update: (id, changes, current) => updates.push({ id, changes, current }),
+      dismiss: id => dismissed.push(id)
+    };
+    const registry = new NotificationRegistry(notifier);
+    registry.create('k1', { id: 'a', message: 'Fitting', type: 'in-progress' });
+    return { registry, updates, dismissed };
+  };
+
+  it('applies an update once, even when two connections receive it', () => {
+    const { registry, updates } = makeRegistry();
+
+    registry.update('k1', 'a', { progress: 0.5 });
+    registry.update('k1', 'a', { progress: 0.5 });
+
+    expect(updates).toEqual([
+      {
+        id: 'n1',
+        changes: { progress: 0.5 },
+        current: {
+          id: 'a',
+          message: 'Fitting',
+          type: 'in-progress',
+          progress: 0.5
+        }
+      }
+    ]);
+  });
+
+  it('ignores updates of notifications it does not show', () => {
+    const { registry, updates } = makeRegistry();
+
+    registry.update('k2', 'a', { progress: 0.5 });
+    registry.update('k1', 'b', { progress: 0.5 });
+
+    expect(updates).toEqual([]);
+  });
+
+  it('dismisses once, and forgets the notification', () => {
+    const { registry, dismissed } = makeRegistry();
+
+    registry.dismiss('k1', 'a');
+    registry.dismiss('k1', 'a');
+
+    expect(dismissed).toEqual(['n1']);
+    expect(registry.size).toBe(0);
+  });
+});
+
+describe('JupyterLab', () => {
+  it('shows a peacock as a default notification with a peacock', () => {
+    expect(jupyterLabType('peacock')).toBe('default');
+    expect(jupyterLabMessage('All tests pass', 'peacock')).toBe(
+      '\u{1F99A} All tests pass'
+    );
+    expect(jupyterLabType('success')).toBe('success');
+    expect(jupyterLabMessage('Done', 'success')).toBe('Done');
+  });
+
+  it('shows the progress in the message while in progress', () => {
+    expect(jupyterLabMessage('Fitting', 'in-progress', 0.5)).toBe(
+      'Fitting (50%)'
+    );
+    expect(jupyterLabMessage('Fitting', 'in-progress')).toBe('Fitting');
+    expect(jupyterLabMessage('Fitted', 'success', 1)).toBe('Fitted');
+  });
+
+  it('keeps errors and progress until they are dismissed', () => {
+    expect(autoClose('error')).toBe(false);
+    expect(autoClose('in-progress')).toBe(false);
+    expect(autoClose('success')).toBe(5000);
   });
 });

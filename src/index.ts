@@ -7,22 +7,44 @@ import { IConsoleTracker } from '@jupyterlab/console';
 import { INotebookTracker } from '@jupyterlab/notebook';
 import type { Kernel } from '@jupyterlab/services';
 
-import { COMM_TARGET, PROTOCOL_VERSIONS, parseCreate } from './protocol';
+import {
+  COMM_TARGET,
+  PROTOCOL_VERSIONS,
+  parseCreate,
+  parseMessage
+} from './protocol';
 import { INotifier, NotificationRegistry } from './registry';
-
-/**
- * How long a notification shows as a toast, in milliseconds. Errors stay
- * until they are dismissed. JupyterLab's own default is not to show a toast
- * at all, only to add the notification to the notification centre.
- */
-const AUTO_CLOSE = 5000;
+import { autoClose, jupyterLabMessage, jupyterLabType } from './jupyterlab';
 
 /** Shows notifications with JupyterLab's notification system. */
 const notifier: INotifier = {
-  emit: ({ message, type }) =>
-    Notification.emit(message, type, {
-      autoClose: type === 'error' ? false : AUTO_CLOSE
-    })
+  emit: ({ message, type, progress }) =>
+    Notification.emit(
+      jupyterLabMessage(message, type, progress),
+      jupyterLabType(type),
+      {
+        autoClose: autoClose(type),
+        progress
+      }
+    ),
+  update: (id, changes, current) => {
+    Notification.update({
+      id,
+      message: jupyterLabMessage(
+        current.message,
+        current.type,
+        current.progress
+      ),
+      type: jupyterLabType(current.type),
+      progress: current.progress,
+      // A new type has its own toast duration: a finished computation's
+      // notification goes away, an error stays.
+      ...(changes.type !== undefined
+        ? { autoClose: autoClose(current.type) }
+        : {})
+    });
+  },
+  dismiss: id => Notification.dismiss(id)
 };
 
 /**
@@ -46,7 +68,16 @@ function registerTarget(
       );
       return;
     }
+    const { id } = result.notification;
     registry.create(kernel.id, result.notification);
+    comm.onMsg = msg => {
+      const message = parseMessage(msg.content.data);
+      if (message?.method === 'update') {
+        registry.update(kernel.id, id, message.update);
+      } else if (message?.method === 'dismiss') {
+        registry.dismiss(kernel.id, id);
+      }
+    };
   });
 }
 
