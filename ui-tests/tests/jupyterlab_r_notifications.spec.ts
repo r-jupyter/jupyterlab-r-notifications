@@ -23,3 +23,39 @@ test('should emit an activation console message', async ({ page }) => {
     )
   ).toHaveLength(1);
 });
+
+test.describe('actions', () => {
+  test.use({ autoGoto: true });
+
+  test('answers the kernel with the action clicked', async ({ page }) => {
+    // A Python kernel plays R's part: it opens the comm, and keeps what the
+    // frontend answers.
+    const open = [
+      'from comm import create_comm',
+      'answers = []',
+      'c = create_comm(target_name="r-jupyter.notifications", data={',
+      '    "version": 1, "id": "t-1", "message": "Which one?", "type": "warning",',
+      '    "actions": [{"id": "1", "label": "First"}, {"id": "2", "label": "Second"}]})',
+      'c.on_msg(lambda m: answers.append(m["content"]["data"]))'
+    ].join('\n');
+    await page.notebook.createNew('actions.ipynb', {
+      kernel: 'python3'
+    });
+    await page.notebook.setCell(0, 'code', open);
+    await page.notebook.runCell(0);
+
+    const toast = page
+      .locator('.Toastify__toast')
+      .filter({ hasText: 'Which one?' });
+    await expect(toast).toBeVisible();
+    await toast.getByRole('button', { name: 'Second' }).click();
+    await expect(toast).toHaveCount(0);
+
+    // Running the first cell added an empty one after it.
+    await page.notebook.setCell(1, 'code', 'print(answers)');
+    await page.notebook.runCell(1);
+    await expect(
+      page.locator('.jp-Notebook .jp-Cell').nth(1).locator('.jp-OutputArea')
+    ).toHaveText("[{'method': 'action', 'id': '2'}]");
+  });
+});

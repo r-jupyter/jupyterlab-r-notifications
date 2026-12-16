@@ -21,6 +21,16 @@ n$update("Models fitted", type = "success")
 n$dismiss()
 ```
 
+```r
+jupyter.notifications::notify_warning(
+  "Which filter() would you like to use?",
+  actions = list(
+    "Prefer dplyr" = function() conflicted::conflicts_prefer(dplyr::filter),
+    "Prefer stats" = function() conflicted::conflicts_prefer(stats::filter)
+  )
+)
+```
+
 The R package [jupyter.notifications](https://github.com/r-jupyter/jupyter.notifications)
 sends them. They leave nothing in the notebook, and they show while the cell is
 still running.
@@ -44,6 +54,10 @@ the extension implements it, and other frontends can too.
   notification's toast, which it selects by the id JupyterLab gives the
   toast. If JupyterLab stops giving it, the emoji shows at the size of the
   text.
+- **Actions:** a notification with actions shows a button for each, and
+  stays until the user clicks one or dismisses it. The extension tells R
+  which button was clicked, or that the notification was dismissed, on its
+  comm: R runs the code, the extension never does.
 - **Once per page:** each notification shows once, also with a notebook and a
   console on the same kernel. In a page, JupyterLab lets one connection per
   kernel receive comms.

@@ -22,6 +22,12 @@ export const NOTIFICATION_TYPES = [
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
+/** A button of a notification: R runs its code when the user clicks it. */
+export interface INotificationAction {
+  id: string;
+  label: string;
+}
+
 /** A notification, as R creates it when it opens the comm. */
 export interface INotificationRequest {
   id: string;
@@ -29,7 +35,14 @@ export interface INotificationRequest {
   type: NotificationType;
   progress?: number;
   emoji?: string;
+  actions?: INotificationAction[];
 }
+
+/**
+ * What the frontend answers R, on the comm of a notification with actions:
+ * the action the user clicked, or that the user dismissed it.
+ */
+export type Answer = { method: 'action'; id: string } | { method: 'dismissed' };
 
 /** The fields an update changes; absent fields are unchanged. */
 export interface INotificationUpdate {
@@ -69,6 +82,30 @@ function parseType(type: unknown): NotificationType {
     : 'default';
 }
 
+/**
+ * The actions of a notification, or undefined for none. An action without
+ * a string id and label, or with an id already seen, is ignored.
+ */
+function parseActions(actions: unknown): INotificationAction[] | undefined {
+  if (!Array.isArray(actions)) {
+    return undefined;
+  }
+  const parsed: INotificationAction[] = [];
+  for (const action of actions) {
+    if (
+      isRecord(action) &&
+      typeof action.id === 'string' &&
+      action.id !== '' &&
+      typeof action.label === 'string' &&
+      action.label !== '' &&
+      !parsed.some(other => other.id === action.id)
+    ) {
+      parsed.push({ id: action.id, label: action.label });
+    }
+  }
+  return parsed.length > 0 ? parsed : undefined;
+}
+
 /** A progress between 0 and 1, or undefined. */
 function parseProgress(progress: unknown): number | undefined {
   return typeof progress === 'number' && progress >= 0 && progress <= 1
@@ -84,7 +121,7 @@ export function parseCreate(data: unknown): ParseResult {
   if (!isRecord(data)) {
     return { ok: false, reason: 'invalid' };
   }
-  const { version, id, message, type, progress, emoji } = data;
+  const { version, id, message, type, progress, emoji, actions } = data;
   if (typeof version !== 'number' || !PROTOCOL_VERSIONS.includes(version)) {
     return { ok: false, reason: 'unsupported-version' };
   }
@@ -103,6 +140,10 @@ export function parseCreate(data: unknown): ParseResult {
   const parsedEmoji = parseEmoji(emoji);
   if (parsedEmoji !== undefined) {
     notification.emoji = parsedEmoji;
+  }
+  const parsedActions = parseActions(actions);
+  if (parsedActions !== undefined) {
+    notification.actions = parsedActions;
   }
   return { ok: true, notification };
 }

@@ -21,13 +21,18 @@ const emojiStyles = new EmojiStyles();
 
 /** Shows notifications with JupyterLab's notification system. */
 const notifier: INotifier = {
-  emit: notification => {
+  emit: (notification, onAction) => {
     const id = Notification.emit(
       jupyterLabMessage(notification),
       notification.type,
       {
-        autoClose: autoClose(notification.type),
-        progress: notification.progress
+        autoClose: autoClose(notification.type, !!notification.actions),
+        progress: notification.progress,
+        // JupyterLab removes the notification after the callback.
+        actions: notification.actions?.map(action => ({
+          label: action.label,
+          callback: () => onAction(action.id)
+        }))
       }
     );
     emojiStyles.set(id, notification.emoji !== undefined);
@@ -43,7 +48,7 @@ const notifier: INotifier = {
       // A new type has its own toast duration: a finished computation's
       // notification goes away, an error stays.
       ...(changes.type !== undefined
-        ? { autoClose: autoClose(current.type) }
+        ? { autoClose: autoClose(current.type, !!current.actions) }
         : {})
     });
   },
@@ -75,7 +80,16 @@ function registerTarget(
       return;
     }
     const { id } = result.notification;
-    registry.create(kernel.id, result.notification);
+    // R reads the answer to a notification with actions on its comm.
+    // A closed comm, or a kernel gone, has no one to answer: R has
+    // forgotten the notification.
+    registry.create(kernel.id, result.notification, answer => {
+      try {
+        void comm.send({ ...answer });
+      } catch (reason) {
+        console.warn(`${COMM_TARGET}: answer not sent: ${reason}`);
+      }
+    });
     comm.onMsg = msg => {
       const message = parseMessage(msg.content.data);
       if (message?.method === 'update') {

@@ -1,12 +1,23 @@
-import type { INotificationRequest, INotificationUpdate } from './protocol';
+import type {
+  Answer,
+  INotificationRequest,
+  INotificationUpdate
+} from './protocol';
 
 /**
  * What the registry needs of a notification system: JupyterLab's
  * Notification in the extension, a fake in tests.
  */
 export interface INotifier {
-  /** Shows a notification, and returns the notifier's id for it. */
-  emit(notification: INotificationRequest): string;
+  /**
+   * Shows a notification, and returns the notifier's id for it. `onAction`
+   * is called with the id of an action the user clicks; the notifier then
+   * removes the notification.
+   */
+  emit(
+    notification: INotificationRequest,
+    onAction: (actionId: string) => void
+  ): string;
   /** Changes a notification; `current` is it after the update. */
   update(
     notifierId: string,
@@ -20,6 +31,9 @@ export interface INotifier {
 interface IEntry {
   notifierId: string;
   notification: INotificationRequest;
+  /** Sends an answer to R, for a notification with actions. */
+  answer?: (answer: Answer) => void;
+  answered: boolean;
 }
 
 /**
@@ -34,18 +48,33 @@ export class NotificationRegistry {
 
   /**
    * Shows a notification of a kernel, unless it is already shown. Returns
-   * the notifier's id for it.
+   * the notifier's id for it. `answer` sends the user's answer to R, once,
+   * for a notification with actions (PROTOCOL.md, "Actions").
    */
-  create(kernelId: string, notification: INotificationRequest): string {
+  create(
+    kernelId: string,
+    notification: INotificationRequest,
+    answer?: (answer: Answer) => void
+  ): string {
     const key = NotificationRegistry.key(kernelId, notification.id);
     const existing = this._shown.get(key);
     if (existing !== undefined) {
       return existing.notifierId;
     }
-    const notifierId = this._notifier.emit(notification);
-    this._shown.set(key, { notifierId, notification: { ...notification } });
-    this._keys.set(notifierId, key);
-    return notifierId;
+    const entry: IEntry = {
+      notifierId: '',
+      notification: { ...notification },
+      answer: notification.actions ? answer : undefined,
+      answered: false
+    };
+    entry.notifierId = this._notifier.emit(notification, actionId => {
+      if (notification.actions?.some(action => action.id === actionId)) {
+        this._answer(entry, { method: 'action', id: actionId });
+      }
+    });
+    this._shown.set(key, entry);
+    this._keys.set(entry.notifierId, key);
+    return entry.notifierId;
   }
 
   /**
@@ -72,21 +101,43 @@ export class NotificationRegistry {
     this._notifier.update(entry.notifierId, changes, entry.notification);
   }
 
-  /** Removes a notification of a kernel, if it is shown. */
+  /** Removes a notification of a kernel, as R asks, if it is shown. */
   dismiss(kernelId: string, id: string): void {
     const entry = this._shown.get(NotificationRegistry.key(kernelId, id));
     if (entry !== undefined) {
-      this.forget(entry.notifierId);
+      this._remove(entry.notifierId);
       this._notifier.dismiss(entry.notifierId);
     }
   }
 
-  /** Forgets a notification the notifier no longer has. */
+  /**
+   * Forgets a notification the notifier no longer has: the user dismissed
+   * it. R learns it, for a notification with actions that the user didn't
+   * click.
+   */
   forget(notifierId: string): void {
+    const entry = this._remove(notifierId);
+    if (entry !== undefined) {
+      this._answer(entry, { method: 'dismissed' });
+    }
+  }
+
+  private _remove(notifierId: string): IEntry | undefined {
     const key = this._keys.get(notifierId);
-    if (key !== undefined) {
-      this._keys.delete(notifierId);
-      this._shown.delete(key);
+    if (key === undefined) {
+      return undefined;
+    }
+    const entry = this._shown.get(key);
+    this._keys.delete(notifierId);
+    this._shown.delete(key);
+    return entry;
+  }
+
+  /** Sends R the user's first answer only. */
+  private _answer(entry: IEntry, answer: Answer): void {
+    if (entry.answer !== undefined && !entry.answered) {
+      entry.answered = true;
+      entry.answer(answer);
     }
   }
 
