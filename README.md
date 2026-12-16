@@ -1,8 +1,57 @@
 # jupyterlab-r-notifications
 
-A JupyterLab extension that shows notifications from R, sent by the
-[jupyter.notifications](https://github.com/r-jupyter/jupyter.notifications)
-package through the [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel,
-with JupyterLab's own notifications.
+[![Github Actions Status](https://github.com/r-jupyter/jupyterlab-r-notifications/workflows/Build/badge.svg)](https://github.com/r-jupyter/jupyterlab-r-notifications/actions/workflows/build.yml)
 
-Work in progress: see [r-jupyter/roadmap#7](https://github.com/r-jupyter/roadmap/issues/7).
+> [!NOTE]
+> Not released yet. It needs the next release of the
+> [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel, 0.12.0, which is
+> not out yet either.
+
+A JupyterLab extension that shows notifications from R, with JupyterLab's own
+notifications: toasts, and the notification centre in the status bar.
+
+```r
+jupyter.notifications::notify("Hello, JupyterLab!")
+```
+
+The R package [jupyter.notifications](https://github.com/r-jupyter/jupyter.notifications)
+sends them. They leave nothing in the notebook, and they show while the cell is
+still running.
+
+## How it works
+
+R opens a comm to the target `r-jupyter.notifications` for each notification.
+The protocol is documented with the R package, in
+[PROTOCOL.md](https://github.com/r-jupyter/jupyter.notifications/blob/main/PROTOCOL.md):
+the extension implements it, and other frontends can too.
+
+- **No notification UI of its own:** the extension calls JupyterLab's
+  `Notification` API. Notifications show as a toast for 5 seconds, errors
+  until they are dismissed, and stay in the notification centre.
+- **Once per page:** a notebook and a console on the same kernel both receive
+  each notification. It shows once.
+- **Without the extension:** JupyterLab closes the comm, and the notification
+  is not shown. R code runs the same.
+- **It knows nothing of R:** any kernel that speaks the protocol can send
+  notifications.
+
+## Requirements
+
+- JupyterLab >= 4.0.0
+- The xeus-r kernel, 0.12.0 or later, and the R package jupyter.notifications.
+
+## Install
+
+Once it is released:
+
+```bash
+pip install jupyterlab-r-notifications
+```
+
+Until then, see the [Contributing Guide](CONTRIBUTING.md) to install it from
+source.
+
+## Contributing
+
+If you would like to contribute to this extension, please refer to the
+[Contributing Guide](CONTRIBUTING.md).
