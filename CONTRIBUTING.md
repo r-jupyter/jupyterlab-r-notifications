@@ -75,6 +75,19 @@ More precisely, the JupyterLab helper [Galata](https://github.com/jupyterlab/jup
 
 More information is provided within the [ui-tests](./ui-tests/README.md) README.
 
+These tests play R's part with a Python kernel. The preview runs the example
+notebook on the xeus-r kernel, with the R packages, from end to end, on
+macOS or Linux, with [pixi](https://pixi.sh):
+
+```bash
+pixi run preview        # open examples/notifications.ipynb in JupyterLab
+pixi run preview-test   # run it with Playwright (ui-tests/preview)
+pixi run media          # take the README's screenshots, in docs/
+```
+
+`preview/pins.txt` says which commits of xeus-r, hera and
+jupyter.notifications it installs. CI runs `preview-test` (`preview.yml`).
+
 ## Packaging the extension
 
 See [RELEASE](RELEASE.md)

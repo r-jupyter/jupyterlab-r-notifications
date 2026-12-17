@@ -129,3 +129,7 @@ dmypy.json
 
 # Jest
 junit.xml
+
+# pixi environments, and the preview: its build, settings and kernels
+.pixi/
+.preview/

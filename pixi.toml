@@ -1,0 +1,72 @@
+# The tools to build, test and try the extension: pixi run <task>.
+#
+# The preview environment runs the extension with R: it builds the xeus-r
+# kernel, installs the R packages of preview/pins.txt and the extension from
+# this checkout, to try examples/notifications.ipynb, test it with
+# Playwright, and take the README's screenshots.
+[workspace]
+name = "jupyterlab-r-notifications"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-64", "osx-arm64", "win-64"]
+
+[dependencies]
+python = ">=3.11"
+pip = "*"
+nodejs = ">=22"
+jupyterlab = ">=4.0.0,<5"
+# The kernel of the Playwright tests in ui-tests/tests, which play the R
+# package's part.
+ipykernel = "*"
+
+[tasks]
+install = "jlpm install"
+build = { cmd = "jlpm build", depends-on = ["install"] }
+test = { cmd = "jlpm test", depends-on = ["install"] }
+lint = { cmd = "jlpm lint:check", depends-on = ["install"] }
+
+[feature.preview]
+# xeus-r doesn't build on Windows from here yet.
+platforms = ["linux-64", "osx-64", "osx-arm64"]
+
+[feature.preview.dependencies]
+# Building xeus-r.
+cmake = "*"
+ninja = "*"
+make = "*"
+cxx-compiler = "*"
+xeus = ">=7.0.0"
+xeus-zmq = ">=5.0.0,<6"
+nlohmann_json = "*"
+r-cpp11 = "*"
+# R, and the packages that xeus-r, hera and jupyter.notifications import.
+r-base = ">=4.5"
+r-cli = "*"
+r-jsonlite = "*"
+r-r6 = "*"
+r-rlang = "*"
+r-withr = "*"
+# JupyterLab, and building the extension.
+jupyterlab = ">=4.7,<5"
+hatchling = "*"
+hatch-jupyter-builder = "*"
+hatch-nodejs-version = "*"
+# Fetching the sources of preview/pins.txt.
+curl = "*"
+
+[feature.preview.activation.env]
+# Keep the preview apart from your own Jupyter and R setup: its settings,
+# kernels and extensions, and your R library and profile.
+JUPYTER_CONFIG_DIR = "$PIXI_PROJECT_ROOT/.preview/jupyter/config"
+JUPYTER_DATA_DIR = "$PIXI_PROJECT_ROOT/.preview/jupyter/data"
+R_LIBS_USER = "$CONDA_PREFIX/lib/R/library"
+R_ENVIRON_USER = "/dev/null"
+R_PROFILE_USER = "/dev/null"
+
+[feature.preview.tasks]
+preview-setup = { cmd = "bash preview/setup.sh", description = "Build xeus-r, install the R packages of preview/pins.txt, and the extension from this checkout" }
+preview = { cmd = "jupyter lab examples/notifications.ipynb", depends-on = ["preview-setup"], description = "Open the example notebook in JupyterLab, with R" }
+preview-test = { cmd = "bash preview/test.sh", depends-on = ["preview-setup"], description = "Run the example notebook in JupyterLab, with Playwright" }
+media = { cmd = "bash preview/test.sh --grep @media", depends-on = ["preview-setup"], description = "Take the README's screenshots, in docs/" }
+
+[environments]
+preview = { features = ["preview"], no-default-feature = false }

@@ -73,7 +73,25 @@ the extension implements it, and other frontends can too.
 - **It knows nothing of R:** any kernel that speaks the protocol can send
   notifications.
 
-A tour: [examples/notifications.ipynb](examples/notifications.ipynb).
+## Try it
+
+[examples/notifications.ipynb](examples/notifications.ipynb) is a tour. To
+run it with R, on macOS or Linux, with [pixi](https://pixi.sh):
+
+```bash
+pixi run preview
+```
+
+The first time, this builds the xeus-r kernel, installs the R packages hera
+and jupyter.notifications at the commits of
+[preview/pins.txt](preview/pins.txt) and the extension from this checkout,
+all inside `.pixi/`. Then it opens the notebook in JupyterLab.
+
+![Notifications of each type, and with an emoji](docs/types.png)
+
+![A notification showing the progress of the running cell](docs/progress.png)
+
+![A notification that asks which data set to use, with a button for each answer](docs/actions.png)
 
 ## Requirements
 
