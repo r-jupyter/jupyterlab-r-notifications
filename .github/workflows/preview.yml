@@ -33,6 +33,8 @@ jobs:
         run: pixi run -e preview preview-test
         env:
           PLAYWRIGHT_WITH_DEPS: '1'
+          # ui-tests/yarn.lock is committed empty, as in build.yml.
+          YARN_ENABLE_IMMUTABLE_INSTALLS: '0'
       - name: Keep the Playwright report
         if: always()
         uses: actions/upload-artifact@v7
