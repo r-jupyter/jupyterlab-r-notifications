@@ -4,11 +4,16 @@ name: Preview
 # source, hera and jupyter.notifications at the commits of
 # preview/pins.txt, and the extension from this commit. The UI tests of
 # build.yml play R's part with Python; this checks both sides together.
+#
+# It builds xeus-r, which takes a few minutes: it runs on main, every week
+# to learn when the pinned components stop working together, and on demand,
+# for a pull request's branch: gh workflow run preview.yml --ref <branch>.
 
 on:
   push:
     branches: [main]
-  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
   workflow_dispatch:
 
 concurrency:

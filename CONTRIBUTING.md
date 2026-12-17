@@ -86,7 +86,8 @@ pixi run media          # take the README's screenshots, in docs/, light and dar
 ```
 
 `preview/pins.txt` says which commits of xeus-r, hera and
-jupyter.notifications it installs. CI runs `preview-test` (`preview.yml`).
+jupyter.notifications it installs. CI runs `preview-test` (`preview.yml`) on main,
+weekly, and on demand: `gh workflow run preview.yml --ref <branch>`.
 
 ## Packaging the extension
 
