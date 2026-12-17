@@ -6,3 +6,5 @@ node_modules
 jupyterlab_r_notifications
 eslint.config.mjs
 .venv
+.pixi
+.preview

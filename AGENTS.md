@@ -25,6 +25,24 @@ extension template (`.copier-answers.yml`).
 See `CONTRIBUTING.md`: `jlpm build`, `jlpm test` (Jest), `jlpm lint:check`,
 and the Playwright tests in `ui-tests/`. Releases: `RELEASE.md`.
 
+The preview (`pixi run -e preview ...`, macOS and Linux) runs
+`examples/notifications.ipynb` with R: xeus-r, hera and jupyter.notifications
+at the commits of `preview/pins.txt`, and the extension from the checkout.
+
+- `ui-tests/tests/`: the extension with a Python kernel in R's place, in
+  `build.yml`.
+- `ui-tests/preview/`: the example notebook on xeus-r
+  (`playwright.preview.config.js`), `pixi run preview-test`, in
+  `preview.yml`, on main, weekly and on demand. Cells are found by how their source starts: keep those
+  starts when editing the notebook.
+- `ui-tests/preview/media.spec.ts`: screenshots of the notebook, in
+  JupyterLab's light and dark themes, `pixi run media`: the README's in
+  `docs/`, and with `MEDIA_DIR` the figures of jupyter.notifications'
+  articles. Take them again when the notebook, or how notifications look,
+  changes, and update both.
+- Pins are commits of main branches, moved on purpose once the preview
+  passes with them.
+
 ## Invariants
 
 - The protocol is the contract with the R package, which is released

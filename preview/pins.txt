@@ -1,0 +1,7 @@
+# What the preview installs around the extension, in this order, and at
+# which commit. The extension itself is this checkout.
+#
+# kind      repository                          commit
+kernel      jupyter-xeus/xeus-r                 408ab33be0f51ee941be85cf6cfbe7049b09fc6a
+r           r-jupyter/hera                      49055273ed41ea020e3f0f48ba59c291af709abc
+r           r-jupyter/jupyter.notifications     571f17f6674d8b5cbfc41758595dedbe64675cab

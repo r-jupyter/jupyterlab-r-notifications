@@ -73,7 +73,95 @@ the extension implements it, and other frontends can too.
 - **It knows nothing of R:** any kernel that speaks the protocol can send
   notifications.
 
-A tour: [examples/notifications.ipynb](examples/notifications.ipynb).
+## Try it: the preview
+
+[examples/notifications.ipynb](examples/notifications.ipynb) is a tour of
+notifications from R. The preview runs it on your computer, with what is
+on this branch: the xeus-r kernel, built from source, the R packages hera
+and jupyter.notifications, and this extension, all installed inside this
+folder. It works on macOS (Apple silicon or Intel) and Linux (x86-64).
+
+To try every r-jupyter package together, see
+[r-jupyter/preview](https://github.com/r-jupyter/preview).
+
+### 1. Install pixi
+
+[pixi](https://pixi.sh) installs everything the preview needs: R,
+JupyterLab, compilers and Node.js. If `pixi --version` doesn't print a
+version:
+
+```bash
+curl -fsSL https://pixi.sh/install.sh | sh
+```
+
+or, with Homebrew, `brew install pixi`. Then open a new terminal, so that
+`pixi` is on your `PATH`.
+
+### 2. Get the extension
+
+```bash
+git clone https://github.com/r-jupyter/jupyterlab-r-notifications
+cd jupyterlab-r-notifications
+```
+
+### 3. Run it
+
+```bash
+pixi run preview
+```
+
+The first time, this takes a few minutes, mostly building xeus-r. It:
+
+1. installs R, JupyterLab and the build tools into `.pixi/`;
+2. builds xeus-r and installs hera and jupyter.notifications, at the
+   commits of [preview/pins.txt](preview/pins.txt);
+3. builds the extension from this folder, and installs it;
+4. starts JupyterLab, and opens the notebook in your browser.
+
+The next times, only the extension is built again, so that the preview
+shows your changes to it.
+
+Run the cells one by one (<kbd>Shift</kbd>+<kbd>Enter</kbd>), and watch the
+bottom right corner of the window:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/types-dark.png">
+  <img alt="Notifications of each type, and two with an emoji, at the bottom right of a notebook" src="docs/types-light.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.png">
+  <img alt="A notification showing the progress of the cell that runs: Fitting models (60%)" src="docs/progress-light.png">
+</picture>
+
+In the last section, a notification asks which data set to use: click a
+button, and R runs its function.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/actions-dark.png">
+  <img alt="A notification that asks which data set the analysis should use, with the buttons Sample and Full" src="docs/actions-light.png">
+</picture>
+
+### 4. Stop it
+
+Press <kbd>Ctrl</kbd>+<kbd>C</kbd> twice in the terminal, or use **File >
+Shut Down** in JupyterLab.
+
+### Keep it apart
+
+The preview uses its own Jupyter settings and kernels, in `.preview/`, and
+its own R library, in `.pixi/`: it doesn't change your own R or Jupyter
+setup. Delete both folders to start again from scratch.
+
+### More
+
+```bash
+pixi run preview-test   # run the notebook with Playwright, as CI does
+pixi run media          # take the screenshots above, in docs/
+```
+
+`MEDIA_DIR=path pixi run media` writes them elsewhere: the articles of
+jupyter.notifications use them, in its `vignettes/articles/figures/`.
 
 ## Requirements
 
