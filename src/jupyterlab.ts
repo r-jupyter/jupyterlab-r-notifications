@@ -30,11 +30,17 @@ export function jupyterLabMessage({
 }
 
 /**
- * How long a notification of a type shows as a toast: errors and progress
- * stay until they are dismissed or updated.
+ * How long a notification shows as a toast: errors, progress, and
+ * notifications that ask the user to choose stay until they are dismissed
+ * or updated.
  */
-export function autoClose(type: NotificationType): number | false {
-  return type === 'error' || type === 'in-progress' ? false : AUTO_CLOSE;
+export function autoClose(
+  type: NotificationType,
+  hasActions = false
+): number | false {
+  return hasActions || type === 'error' || type === 'in-progress'
+    ? false
+    : AUTO_CLOSE;
 }
 
 /**

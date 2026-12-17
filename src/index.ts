@@ -8,6 +8,7 @@ import { INotebookTracker } from '@jupyterlab/notebook';
 import type { Kernel } from '@jupyterlab/services';
 
 import {
+  ANSWER_TARGET,
   COMM_TARGET,
   PROTOCOL_VERSIONS,
   parseCreate,
@@ -21,13 +22,18 @@ const emojiStyles = new EmojiStyles();
 
 /** Shows notifications with JupyterLab's notification system. */
 const notifier: INotifier = {
-  emit: notification => {
+  emit: (notification, onAction) => {
     const id = Notification.emit(
       jupyterLabMessage(notification),
       notification.type,
       {
-        autoClose: autoClose(notification.type),
-        progress: notification.progress
+        autoClose: autoClose(notification.type, !!notification.actions),
+        progress: notification.progress,
+        // JupyterLab removes the notification after the callback.
+        actions: notification.actions?.map(action => ({
+          label: action.label,
+          callback: () => onAction(action.id)
+        }))
       }
     );
     emojiStyles.set(id, notification.emoji !== undefined);
@@ -43,7 +49,7 @@ const notifier: INotifier = {
       // A new type has its own toast duration: a finished computation's
       // notification goes away, an error stays.
       ...(changes.type !== undefined
-        ? { autoClose: autoClose(current.type) }
+        ? { autoClose: autoClose(current.type, !!current.actions) }
         : {})
     });
   },
@@ -61,6 +67,18 @@ function registerTarget(
   kernel: Kernel.IKernelConnection,
   registry: NotificationRegistry
 ): void {
+  // A kernel that restarts or shuts down forgets the actions of its
+  // notifications: their buttons would answer no one.
+  kernel.statusChanged.connect((_, status) => {
+    if (
+      status === 'restarting' ||
+      status === 'autorestarting' ||
+      status === 'dead'
+    ) {
+      registry.retire(kernel.id);
+    }
+  });
+  kernel.disposed.connect(() => registry.retire(kernel.id));
   kernel.registerCommTarget(COMM_TARGET, (comm, msg) => {
     const result = parseCreate(msg.content.data);
     if (!result.ok) {
@@ -75,7 +93,23 @@ function registerTarget(
       return;
     }
     const { id } = result.notification;
-    registry.create(kernel.id, result.notification);
+    // The answer to a notification with actions goes on a comm of this
+    // frontend's own: another frontend may have closed the notification's.
+    registry.create(kernel.id, result.notification, answer => {
+      try {
+        // R closes the comm once it has read the answer.
+        const reply = kernel.createComm(ANSWER_TARGET);
+        reply
+          .open({ version: 1, notification: id, ...answer })
+          .done.catch(reason => {
+            console.warn(`${ANSWER_TARGET}: answer not sent: ${reason}`);
+            reply.dispose();
+          });
+      } catch (reason) {
+        // A kernel gone has no one to answer.
+        console.warn(`${ANSWER_TARGET}: answer not sent: ${reason}`);
+      }
+    });
     comm.onMsg = msg => {
       const message = parseMessage(msg.content.data);
       if (message?.method === 'update') {

@@ -1,5 +1,10 @@
 import { parseCreate, parseMessage } from '../protocol';
-import { autoClose, emojiRule, jupyterLabMessage } from '../jupyterlab';
+import {
+  AUTO_CLOSE,
+  autoClose,
+  emojiRule,
+  jupyterLabMessage
+} from '../jupyterlab';
 import { INotifier, NotificationRegistry } from '../registry';
 
 describe('parseCreate', () => {
@@ -264,5 +269,144 @@ describe('JupyterLab', () => {
     expect(autoClose('error')).toBe(false);
     expect(autoClose('in-progress')).toBe(false);
     expect(autoClose('success')).toBe(5000);
+  });
+});
+
+describe('actions', () => {
+  const create = (actions: unknown) =>
+    parseCreate({ version: 1, id: 'a-1', message: 'Which?', actions });
+
+  it('reads the actions of a notification', () => {
+    const result = create([
+      { id: '1', label: 'Prefer dplyr' },
+      { id: '2', label: 'Prefer stats' }
+    ]);
+    expect(result.ok && result.notification.actions).toEqual([
+      { id: '1', label: 'Prefer dplyr' },
+      { id: '2', label: 'Prefer stats' }
+    ]);
+  });
+
+  it('ignores actions it cannot show', () => {
+    for (const actions of [
+      undefined,
+      'x',
+      [],
+      [{ id: '1' }],
+      [{ label: 'a' }],
+      [{ id: '', label: 'a' }],
+      [{ id: '1', label: '' }]
+    ]) {
+      const result = create(actions);
+      expect(result.ok && result.notification.actions).toBeUndefined();
+    }
+    const result = create([
+      { id: '1', label: 'a' },
+      { id: '1', label: 'b' },
+      { id: 2, label: 'c' }
+    ]);
+    expect(result.ok && result.notification.actions).toEqual([
+      { id: '1', label: 'a' }
+    ]);
+  });
+
+  function setup() {
+    let click: (actionId: string) => void = () => undefined;
+    const notifier: INotifier = {
+      emit: (_, onAction) => {
+        click = onAction;
+        return 'n1';
+      },
+      update: () => undefined,
+      dismiss: () => undefined
+    };
+    const registry = new NotificationRegistry(notifier);
+    const answers: unknown[] = [];
+    const notification = {
+      id: 'a-1',
+      message: 'Which?',
+      type: 'warning' as const,
+      actions: [{ id: '1', label: 'a' }]
+    };
+    registry.create('k', notification, answer => answers.push(answer));
+    return { registry, answers, click: (id: string) => click(id) };
+  }
+
+  it('answers R with the action clicked, once', () => {
+    const { registry, answers, click } = setup();
+    click('1');
+    // JupyterLab then removes the notification.
+    registry.forget('n1');
+    expect(answers).toEqual([{ method: 'action', action: '1' }]);
+  });
+
+  it('tells R that the user dismissed it', () => {
+    const { registry, answers } = setup();
+    registry.forget('n1');
+    registry.forget('n1');
+    expect(answers).toEqual([{ method: 'dismissed' }]);
+  });
+
+  it('says nothing when R dismisses it, or for an unknown action', () => {
+    const { registry, answers, click } = setup();
+    click('9');
+    registry.dismiss('k', 'a-1');
+    registry.forget('n1');
+    expect(answers).toEqual([]);
+  });
+
+  it('retires the notifications with actions of a kernel, unanswered', () => {
+    const dismissed: string[] = [];
+    let count = 0;
+    const notifier: INotifier = {
+      emit: () => `n${++count}`,
+      update: () => undefined,
+      dismiss: id => dismissed.push(id)
+    };
+    const registry = new NotificationRegistry(notifier);
+    const answers: unknown[] = [];
+    const actions = [{ id: '1', label: 'a' }];
+    const push = (answer: unknown) => answers.push(answer);
+    registry.create(
+      'k',
+      { id: 'a', message: 'Which?', type: 'info', actions },
+      push
+    );
+    registry.create('k', { id: 'b', message: 'Hi', type: 'info' }, push);
+    registry.create(
+      'j',
+      { id: 'a', message: 'Which?', type: 'info', actions },
+      push
+    );
+
+    registry.retire('k');
+    // JupyterLab then removes the notification.
+    registry.forget('n1');
+
+    expect(dismissed).toEqual(['n1']);
+    expect(answers).toEqual([]);
+    expect(registry.get('k', 'a')).toBeUndefined();
+    expect(registry.get('k', 'b')).toBe('n2');
+    expect(registry.get('j', 'a')).toBe('n3');
+  });
+
+  it('never answers for a notification without actions', () => {
+    const notifier: INotifier = {
+      emit: () => 'n1',
+      update: () => undefined,
+      dismiss: () => undefined
+    };
+    const registry = new NotificationRegistry(notifier);
+    const answers: unknown[] = [];
+    registry.create('k', { id: 'b', message: 'Hi', type: 'info' }, answer =>
+      answers.push(answer)
+    );
+    registry.forget('n1');
+    expect(answers).toEqual([]);
+  });
+
+  it('keeps toasts that ask to choose', () => {
+    expect(autoClose('info', true)).toBe(false);
+    expect(autoClose('info')).toBe(AUTO_CLOSE);
   });
 });
