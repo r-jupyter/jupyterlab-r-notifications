@@ -35,9 +35,11 @@ at the commits of `preview/pins.txt`, and the extension from the checkout.
   (`playwright.preview.config.js`), `pixi run preview-test`, in
   `preview.yml`. Cells are found by how their source starts: keep those
   starts when editing the notebook.
-- `ui-tests/preview/media.spec.ts`: the README's screenshots in `docs/`,
-  `pixi run media`. Take them again when the notebook, or how
-  notifications look, changes.
+- `ui-tests/preview/media.spec.ts`: screenshots of the notebook, in
+  JupyterLab's light and dark themes, `pixi run media`: the README's in
+  `docs/`, and with `MEDIA_DIR` the figures of jupyter.notifications'
+  articles. Take them again when the notebook, or how notifications look,
+  changes, and update both.
 - Pins are commits of main branches, moved on purpose once the preview
   passes with them.
 

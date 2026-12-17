@@ -82,7 +82,7 @@ macOS or Linux, with [pixi](https://pixi.sh):
 ```bash
 pixi run preview        # open examples/notifications.ipynb in JupyterLab
 pixi run preview-test   # run it with Playwright (ui-tests/preview)
-pixi run media          # take the README's screenshots, in docs/
+pixi run media          # take the README's screenshots, in docs/, light and dark
 ```
 
 `preview/pins.txt` says which commits of xeus-r, hera and
