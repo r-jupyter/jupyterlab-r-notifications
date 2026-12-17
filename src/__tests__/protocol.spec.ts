@@ -293,7 +293,9 @@ describe('actions', () => {
       'x',
       [],
       [{ id: '1' }],
-      [{ label: 'a' }]
+      [{ label: 'a' }],
+      [{ id: '', label: 'a' }],
+      [{ id: '1', label: '' }]
     ]) {
       const result = create(actions);
       expect(result.ok && result.notification.actions).toBeUndefined();
@@ -335,7 +337,7 @@ describe('actions', () => {
     click('1');
     // JupyterLab then removes the notification.
     registry.forget('n1');
-    expect(answers).toEqual([{ method: 'action', id: '1' }]);
+    expect(answers).toEqual([{ method: 'action', action: '1' }]);
   });
 
   it('tells R that the user dismissed it', () => {
@@ -351,6 +353,41 @@ describe('actions', () => {
     registry.dismiss('k', 'a-1');
     registry.forget('n1');
     expect(answers).toEqual([]);
+  });
+
+  it('retires the notifications with actions of a kernel, unanswered', () => {
+    const dismissed: string[] = [];
+    let count = 0;
+    const notifier: INotifier = {
+      emit: () => `n${++count}`,
+      update: () => undefined,
+      dismiss: id => dismissed.push(id)
+    };
+    const registry = new NotificationRegistry(notifier);
+    const answers: unknown[] = [];
+    const actions = [{ id: '1', label: 'a' }];
+    const push = (answer: unknown) => answers.push(answer);
+    registry.create(
+      'k',
+      { id: 'a', message: 'Which?', type: 'info', actions },
+      push
+    );
+    registry.create('k', { id: 'b', message: 'Hi', type: 'info' }, push);
+    registry.create(
+      'j',
+      { id: 'a', message: 'Which?', type: 'info', actions },
+      push
+    );
+
+    registry.retire('k');
+    // JupyterLab then removes the notification.
+    registry.forget('n1');
+
+    expect(dismissed).toEqual(['n1']);
+    expect(answers).toEqual([]);
+    expect(registry.get('k', 'a')).toBeUndefined();
+    expect(registry.get('k', 'b')).toBe('n2');
+    expect(registry.get('j', 'a')).toBe('n3');
   });
 
   it('never answers for a notification without actions', () => {

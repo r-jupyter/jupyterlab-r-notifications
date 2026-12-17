@@ -10,6 +10,13 @@ export const COMM_TARGET = 'r-jupyter.notifications';
 /** The versions of the protocol this extension speaks. */
 export const PROTOCOL_VERSIONS = [1];
 
+/**
+ * The target of the comms a frontend opens to answer a notification with
+ * actions (PROTOCOL.md, "Answers"): the notification's own comm is shared by
+ * every frontend, and one without the extension closes it.
+ */
+export const ANSWER_TARGET = 'r-jupyter.notifications.answer';
+
 /** The types of notification of version 1. */
 export const NOTIFICATION_TYPES = [
   'default',
@@ -39,10 +46,11 @@ export interface INotificationRequest {
 }
 
 /**
- * What the frontend answers R, on the comm of a notification with actions:
- * the action the user clicked, or that the user dismissed it.
+ * What the frontend answers R about a notification with actions: the action
+ * the user clicked, or that the user dismissed it.
  */
-export type Answer = { method: 'action'; id: string } | { method: 'dismissed' };
+export type Answer =
+  { method: 'action'; action: string } | { method: 'dismissed' };
 
 /** The fields an update changes; absent fields are unchanged. */
 export interface INotificationUpdate {

@@ -8,6 +8,7 @@ import { INotebookTracker } from '@jupyterlab/notebook';
 import type { Kernel } from '@jupyterlab/services';
 
 import {
+  ANSWER_TARGET,
   COMM_TARGET,
   PROTOCOL_VERSIONS,
   parseCreate,
@@ -66,6 +67,18 @@ function registerTarget(
   kernel: Kernel.IKernelConnection,
   registry: NotificationRegistry
 ): void {
+  // A kernel that restarts or shuts down forgets the actions of its
+  // notifications: their buttons would answer no one.
+  kernel.statusChanged.connect((_, status) => {
+    if (
+      status === 'restarting' ||
+      status === 'autorestarting' ||
+      status === 'dead'
+    ) {
+      registry.retire(kernel.id);
+    }
+  });
+  kernel.disposed.connect(() => registry.retire(kernel.id));
   kernel.registerCommTarget(COMM_TARGET, (comm, msg) => {
     const result = parseCreate(msg.content.data);
     if (!result.ok) {
@@ -80,14 +93,21 @@ function registerTarget(
       return;
     }
     const { id } = result.notification;
-    // R reads the answer to a notification with actions on its comm.
-    // A closed comm, or a kernel gone, has no one to answer: R has
-    // forgotten the notification.
+    // The answer to a notification with actions goes on a comm of this
+    // frontend's own: another frontend may have closed the notification's.
     registry.create(kernel.id, result.notification, answer => {
       try {
-        void comm.send({ ...answer });
+        // R closes the comm once it has read the answer.
+        const reply = kernel.createComm(ANSWER_TARGET);
+        reply
+          .open({ version: 1, notification: id, ...answer })
+          .done.catch(reason => {
+            console.warn(`${ANSWER_TARGET}: answer not sent: ${reason}`);
+            reply.dispose();
+          });
       } catch (reason) {
-        console.warn(`${COMM_TARGET}: answer not sent: ${reason}`);
+        // A kernel gone has no one to answer.
+        console.warn(`${ANSWER_TARGET}: answer not sent: ${reason}`);
       }
     });
     comm.onMsg = msg => {

@@ -56,8 +56,10 @@ the extension implements it, and other frontends can too.
   text.
 - **Actions:** a notification with actions shows a button for each, and
   stays until the user clicks one or dismisses it. The extension tells R
-  which button was clicked, or that the notification was dismissed, on its
-  comm: R runs the code, the extension never does.
+  which button was clicked, or that the notification was dismissed, on a
+  comm of its own: R runs the code, the extension never does. When the
+  kernel restarts or shuts down, the extension removes its notifications
+  with actions.
 - **Once per page:** each notification shows once, also with a notebook and a
   console on the same kernel. In a page, JupyterLab lets one connection per
   kernel receive comms.

@@ -29,6 +29,7 @@ export interface INotifier {
 }
 
 interface IEntry {
+  kernelId: string;
   notifierId: string;
   notification: INotificationRequest;
   /** Sends an answer to R, for a notification with actions. */
@@ -62,6 +63,7 @@ export class NotificationRegistry {
       return existing.notifierId;
     }
     const entry: IEntry = {
+      kernelId,
       notifierId: '',
       notification: { ...notification },
       answer: notification.actions ? answer : undefined,
@@ -69,7 +71,7 @@ export class NotificationRegistry {
     };
     entry.notifierId = this._notifier.emit(notification, actionId => {
       if (notification.actions?.some(action => action.id === actionId)) {
-        this._answer(entry, { method: 'action', id: actionId });
+        this._answer(entry, { method: 'action', action: actionId });
       }
     });
     this._shown.set(key, entry);
@@ -138,6 +140,20 @@ export class NotificationRegistry {
     if (entry.answer !== undefined && !entry.answered) {
       entry.answered = true;
       entry.answer(answer);
+    }
+  }
+
+  /**
+   * Removes the notifications with actions of a kernel that restarts or
+   * shuts down, without answering: R no longer knows them.
+   */
+  retire(kernelId: string): void {
+    for (const entry of [...this._shown.values()]) {
+      if (entry.kernelId === kernelId && entry.answer !== undefined) {
+        entry.answered = true;
+        this._remove(entry.notifierId);
+        this._notifier.dismiss(entry.notifierId);
+      }
     }
   }
 
