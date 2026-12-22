@@ -46,8 +46,9 @@ the extension implements it, and other frontends can too.
   `Notification` API. Notifications show as a toast for 5 seconds, errors
   and progress until they are dismissed or updated, and stay in the
   notification centre.
-- **Progress:** JupyterLab doesn't draw a notification's progress on its
-  toast, so the message shows it, as in `Fitting models (50%)`.
+- **Progress:** a bar along the bottom of the toast, which JupyterLab
+  doesn't draw itself. The message shows it too, as in
+  `Fitting models (50%)`, for the notification centre and screen readers.
 - **Emoji:** a notification's emoji shows before its message, larger, as
   in `notify("All tests pass", emoji = "🎉")`. JupyterLab has no place
   for an icon of one's own: the extension enlarges the first letter of the

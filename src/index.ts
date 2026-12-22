@@ -15,10 +15,10 @@ import {
   parseMessage
 } from './protocol';
 import { INotifier, NotificationRegistry } from './registry';
-import { EmojiStyles, autoClose, jupyterLabMessage } from './jupyterlab';
+import { ToastStyles, autoClose, jupyterLabMessage } from './jupyterlab';
 import { announceCapability } from './capabilities';
 
-const emojiStyles = new EmojiStyles();
+const toastStyles = new ToastStyles();
 
 /** Shows notifications with JupyterLab's notification system. */
 const notifier: INotifier = {
@@ -36,11 +36,11 @@ const notifier: INotifier = {
         }))
       }
     );
-    emojiStyles.set(id, notification.emoji !== undefined);
+    toastStyles.set(id, notification);
     return id;
   },
   update: (id, changes, current) => {
-    emojiStyles.set(id, current.emoji !== undefined);
+    toastStyles.set(id, current);
     Notification.update({
       id,
       message: jupyterLabMessage(current),
@@ -54,7 +54,7 @@ const notifier: INotifier = {
     });
   },
   dismiss: id => {
-    emojiStyles.delete(id);
+    toastStyles.delete(id);
     Notification.dismiss(id);
   }
 };
@@ -67,8 +67,9 @@ function registerTarget(
   kernel: Kernel.IKernelConnection,
   registry: NotificationRegistry
 ): void {
-  // A kernel that restarts or shuts down forgets the actions of its
-  // notifications: their buttons would answer no one.
+  // A kernel that restarts or shuts down forgets its notifications: the
+  // buttons of their actions would answer no one, and those in progress
+  // would never end.
   kernel.statusChanged.connect((_, status) => {
     if (
       status === 'restarting' ||
@@ -163,7 +164,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     Notification.manager.changed.connect((_, change) => {
       if (change.type === 'removed') {
         registry.forget(change.notification.id);
-        emojiStyles.delete(change.notification.id);
+        toastStyles.delete(change.notification.id);
       }
     });
 

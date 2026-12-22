@@ -9,9 +9,8 @@ export const AUTO_CLOSE = 5000;
 
 /**
  * The message JupyterLab shows for a notification: its emoji first.
- * JupyterLab 4.7 keeps the progress of a notification but doesn't draw it on
- * the toast, so the message carries it while the notification is in
- * progress.
+ * The message also carries the progress while the notification is in
+ * progress: the notification centre shows no bar, and screen readers read it.
  */
 export function jupyterLabMessage({
   message,
@@ -44,28 +43,67 @@ export function autoClose(
 }
 
 /**
- * The style rule that shows the emoji of a notification larger, on its
- * toast. JupyterLab shows a message as plain text, with no class of the
- * extension's own; it gives the toast the notification's id as its element
- * id, so a rule can select it. Should that change, the emoji shows at the
- * size of the text.
+ * The selector of a notification's toast. JupyterLab gives the toast the
+ * notification's id as its element id, and nothing else of the extension's
+ * own to select it by. Should that change, its emoji shows at the size of the
+ * text, and its progress in the text only.
  */
-export function emojiRule(notifierId: string): string {
+function toastSelector(notifierId: string): string {
   const id = notifierId.replace(/["\\]/g, '\\$&');
+  return `.Toastify__toast[id="${id}"]`;
+}
+
+/** The style rule that shows the emoji of a notification larger. */
+export function emojiRule(notifierId: string): string {
   return (
-    `.Toastify__toast[id="${id}"] .jp-toast-message::first-letter ` +
+    `${toastSelector(notifierId)} .jp-toast-message::first-letter ` +
     '{ font-size: 1.75em; line-height: 1; }'
   );
 }
 
-/** Style rules for the emoji of notifications, in one style element. */
-export class EmojiStyles {
-  /** Sets whether a notification has an emoji to show larger. */
-  set(notifierId: string, hasEmoji: boolean): void {
-    if (hasEmoji) {
-      this._rules.set(notifierId, emojiRule(notifierId));
-    } else if (!this._rules.delete(notifierId)) {
+/**
+ * The style rules that draw the progress of a notification, between 0 and 1,
+ * as a bar along the bottom of its toast, over a faint track.
+ * JupyterLab 4.7 keeps the progress of a notification, but doesn't draw it.
+ */
+export function progressRule(notifierId: string, progress: number): string {
+  const toast = toastSelector(notifierId);
+  const bar =
+    "content: ''; position: absolute; left: 0; right: 0; bottom: 0; " +
+    'height: 3px; background: var(--jp-brand-color1);';
+  return (
+    `${toast}::before { ${bar} opacity: 0.15; }\n` +
+    `${toast}::after { ${bar} transform: scaleX(${progress}); ` +
+    'transform-origin: left; transition: transform 200ms linear; }'
+  );
+}
+
+/** Style rules for the toasts of notifications, in one style element. */
+export class ToastStyles {
+  /** Sets what a notification shows that JupyterLab doesn't. */
+  set(
+    notifierId: string,
+    {
+      type,
+      progress,
+      emoji
+    }: Pick<INotificationRequest, 'type' | 'progress' | 'emoji'>
+  ): void {
+    const rules: string[] = [];
+    if (emoji !== undefined) {
+      rules.push(emojiRule(notifierId));
+    }
+    if (type === 'in-progress' && progress !== undefined) {
+      rules.push(progressRule(notifierId, progress));
+    }
+    const rule = rules.join('\n');
+    if (rule === (this._rules.get(notifierId) ?? '')) {
       return;
+    }
+    if (rule === '') {
+      this._rules.delete(notifierId);
+    } else {
+      this._rules.set(notifierId, rule);
     }
     this._render();
   }
