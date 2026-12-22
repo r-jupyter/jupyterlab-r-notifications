@@ -3,7 +3,8 @@ import {
   AUTO_CLOSE,
   autoClose,
   emojiRule,
-  jupyterLabMessage
+  jupyterLabMessage,
+  progressRule
 } from '../jupyterlab';
 import { INotifier, NotificationRegistry } from '../registry';
 
@@ -249,6 +250,12 @@ describe('JupyterLab', () => {
     expect(emojiRule('a"b')).toContain('[id="a\\"b"]');
   });
 
+  it('draws the progress as a bar on the toast', () => {
+    const rule = progressRule('a-b', 0.25);
+    expect(rule).toContain('.Toastify__toast[id="a-b"]::after');
+    expect(rule).toContain('scaleX(0.25)');
+  });
+
   it('shows the progress in the message while in progress', () => {
     expect(
       jupyterLabMessage({
@@ -386,6 +393,28 @@ describe('actions', () => {
     expect(dismissed).toEqual(['n1']);
     expect(answers).toEqual([]);
     expect(registry.get('k', 'a')).toBeUndefined();
+    expect(registry.get('k', 'b')).toBe('n2');
+    expect(registry.get('j', 'a')).toBe('n3');
+  });
+
+  it('retires the notifications in progress of a kernel', () => {
+    const dismissed: string[] = [];
+    let count = 0;
+    const registry = new NotificationRegistry({
+      emit: () => `n${++count}`,
+      update: () => undefined,
+      dismiss: id => dismissed.push(id)
+    });
+    for (const id of ['a', 'b']) {
+      registry.create('k', { id, message: 'Fitting', type: 'in-progress' });
+    }
+    registry.create('j', { id: 'a', message: 'Fitting', type: 'in-progress' });
+    // Done: it no longer needs the kernel.
+    registry.update('k', 'b', { type: 'success' });
+
+    registry.retire('k');
+
+    expect(dismissed).toEqual(['n1']);
     expect(registry.get('k', 'b')).toBe('n2');
     expect(registry.get('j', 'a')).toBe('n3');
   });

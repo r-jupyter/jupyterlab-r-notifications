@@ -144,12 +144,17 @@ export class NotificationRegistry {
   }
 
   /**
-   * Removes the notifications with actions of a kernel that restarts or
-   * shuts down, without answering: R no longer knows them.
+   * Removes the notifications of a kernel that restarts or shuts down that
+   * only R could end: those with actions, without answering, and those in
+   * progress, which would stay so forever.
    */
   retire(kernelId: string): void {
     for (const entry of [...this._shown.values()]) {
-      if (entry.kernelId === kernelId && entry.answer !== undefined) {
+      if (
+        entry.kernelId === kernelId &&
+        (entry.answer !== undefined ||
+          entry.notification.type === 'in-progress')
+      ) {
         entry.answered = true;
         this._remove(entry.notifierId);
         this._notifier.dismiss(entry.notifierId);

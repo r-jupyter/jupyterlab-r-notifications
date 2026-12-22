@@ -95,3 +95,42 @@ test.describe('actions', () => {
     await expect(toast).toHaveCount(0, { timeout: 30000 });
   });
 });
+
+test.describe('progress', () => {
+  test.use({ autoGoto: true });
+
+  // A Python kernel plays R's part again.
+  const open = [
+    'from comm import create_comm',
+    'c = create_comm(target_name="r-jupyter.notifications", data={',
+    '    "version": 1, "id": "p-1", "message": "Fitting",',
+    '    "type": "in-progress", "progress": 0.25})'
+  ].join('\n');
+
+  test('is a bar on the toast, gone with the kernel', async ({ page }) => {
+    await page.notebook.createNew('progress.ipynb', { kernel: 'python3' });
+    await page.notebook.setCell(0, 'code', open);
+    await page.notebook.runCell(0);
+
+    const toast = page
+      .locator('.Toastify__toast')
+      .filter({ hasText: 'Fitting (25%)' });
+    await expect(toast).toBeVisible();
+    // scaleX(0.25), as a matrix.
+    await expect
+      .poll(() =>
+        toast.evaluate(node => getComputedStyle(node, '::after').transform)
+      )
+      .toBe('matrix(0.25, 0, 0, 1, 0, 0)');
+
+    // The kernel dies without a word: nothing would end the notification.
+    await page.notebook.setCell(
+      1,
+      'code',
+      'import os, signal; os.kill(os.getpid(), signal.SIGKILL)'
+    );
+    await page.notebook.selectCells(1);
+    await page.keyboard.press('Control+Enter');
+    await expect(toast).toHaveCount(0, { timeout: 20000 });
+  });
+});
