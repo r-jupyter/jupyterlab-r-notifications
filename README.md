@@ -66,9 +66,8 @@ the extension implements it, and other frontends can too.
   kernel receive comms.
 - **Without the extension:** JupyterLab closes the comm, and the notification
   is not shown. R code runs the same.
-- **Kernels can tell it is there:** with
-  [jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities),
-  the extension tells kernels that the frontend shows notifications. When the
+- **Kernels can tell it is there:** the extension tells kernels that the
+  frontend shows notifications. When the
   frontends say what they support, and none shows them, jupyter.notifications
   prints the notification in the cell's output instead.
 - **It knows nothing of R:** any kernel that speaks the protocol can send
@@ -167,8 +166,6 @@ jupyter.notifications use them, in its `vignettes/articles/figures/`.
 
 - JupyterLab >= 4.0.0
 - The xeus-r kernel, 1.0.0 or later, and the R package jupyter.notifications.
-- Optionally, jupyterlab-frontend-capabilities, to tell kernels that the
-  frontend shows notifications.
 
 ## Install
 
