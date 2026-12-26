@@ -16,7 +16,7 @@ import {
 } from './protocol';
 import { INotifier, NotificationRegistry } from './registry';
 import { ToastStyles, autoClose, jupyterLabMessage } from './jupyterlab';
-import { announceCapability } from './capabilities';
+import { CapabilityAnnouncer } from './capabilities';
 
 const toastStyles = new ToastStyles();
 
@@ -158,7 +158,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const registry = new NotificationRegistry(notifier);
 
     // Kernels can tell that this frontend shows them.
-    announceCapability(app, COMM_TARGET, PROTOCOL_VERSIONS);
+    const announcer = new CapabilityAnnouncer({
+      [COMM_TARGET]: { protocols: PROTOCOL_VERSIONS }
+    });
     const registered = new WeakSet<Kernel.IKernelConnection>();
 
     Notification.manager.changed.connect((_, change) => {
@@ -168,13 +170,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
+    // The comm target first: the kernel may open a comm as soon as it hears.
+    const follow = (sessionContext: ISessionContext) => {
+      watch(sessionContext, registry, registered);
+      announcer.watch(sessionContext);
+    };
     for (const tracker of [notebooks, consoles]) {
-      tracker?.forEach(panel =>
-        watch(panel.sessionContext, registry, registered)
-      );
-      tracker?.widgetAdded.connect((_, panel) =>
-        watch(panel.sessionContext, registry, registered)
-      );
+      tracker?.forEach(panel => follow(panel.sessionContext));
+      tracker?.widgetAdded.connect((_, panel) => follow(panel.sessionContext));
     }
 
     console.log(
