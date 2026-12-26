@@ -78,9 +78,9 @@ the extension implements it, and other frontends can too.
 
 [examples/notifications.ipynb](examples/notifications.ipynb) is a tour of
 notifications from R. The preview runs it on your computer, with what is
-on this branch: the xeus-r kernel, built from source, the R packages hera
-and jupyter.notifications, and this extension, all installed inside this
-folder. It works on macOS (Apple silicon or Intel) and Linux (x86-64).
+on this branch: the released xeus-r and hera, the R package
+jupyter.notifications, and this extension, all installed inside this folder.
+It works on macOS (Apple silicon or Intel) and Linux (x86-64).
 
 To try every r-jupyter package together, see
 [r-jupyter/preview](https://github.com/r-jupyter/preview).
@@ -111,11 +111,10 @@ cd jupyterlab-r-notifications
 pixi run preview
 ```
 
-The first time, this takes a few minutes, mostly building xeus-r. It:
+The first time, this takes a few minutes. It:
 
-1. installs R, JupyterLab and the build tools into `.pixi/`;
-2. builds xeus-r and installs hera and jupyter.notifications, at the
-   commits of [preview/pins.txt](preview/pins.txt);
+1. installs R, JupyterLab, xeus-r and hera into `.pixi/`;
+2. installs jupyter.notifications, at the commit of [preview/pins.txt](preview/pins.txt);
 3. builds the extension from this folder, and installs it;
 4. starts JupyterLab, and opens the notebook in your browser.
 

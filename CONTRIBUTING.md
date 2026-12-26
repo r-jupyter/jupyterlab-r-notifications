@@ -85,7 +85,7 @@ pixi run preview-test   # run it with Playwright (ui-tests/preview)
 pixi run media          # take the README's screenshots, in docs/, light and dark
 ```
 
-`preview/pins.txt` says which commits of xeus-r, hera and
+`preview/pins.txt` says which commit of
 jupyter.notifications it installs. CI runs `preview-test` (`preview.yml`) on main,
 weekly, and on demand: `gh workflow run preview.yml --ref <branch>`.
 

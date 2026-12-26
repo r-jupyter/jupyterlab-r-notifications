@@ -30,17 +30,6 @@ fetch() {
     echo "$dir"
 }
 
-install_kernel() {
-    local src=$1
-    cmake -S "$src" -B "$src/build" -G Ninja \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
-        -DCMAKE_INSTALL_PREFIX="$CONDA_PREFIX" \
-        -DCMAKE_INSTALL_LIBDIR=lib
-    cmake --build "$src/build" --parallel
-    cmake --install "$src/build"
-}
-
 install_r() {
     R CMD INSTALL "$1"
 }
