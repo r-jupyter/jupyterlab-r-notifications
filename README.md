@@ -2,12 +2,8 @@
 
 [![Github Actions Status](https://github.com/r-jupyter/jupyterlab-r-notifications/workflows/Build/badge.svg)](https://github.com/r-jupyter/jupyterlab-r-notifications/actions/workflows/build.yml)
 
-> [!NOTE]
-> Not released yet. It needs the next release of the
-> [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel, 1.0.0, which is
-> not out yet either.
-
-A JupyterLab extension that shows notifications from R, with JupyterLab's own
+A JupyterLab extension that shows notifications from R, in the
+[xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel, with JupyterLab's own
 notifications: toasts, and the notification centre in the status bar.
 
 ```r
@@ -169,14 +165,23 @@ jupyter.notifications use them, in its `vignettes/articles/figures/`.
 
 ## Install
 
-Once it is released:
+From conda-forge, which brings the kernel with it. With
+[Pixi](https://pixi.sh), in a project that uses conda-forge:
 
 ```bash
-pip install jupyterlab-r-notifications
+pixi add jupyterlab jupyterlab-r-notifications
 ```
 
-Until then, see the [Contributing Guide](CONTRIBUTING.md) to install it from
-source.
+or with conda or mamba:
+
+```bash
+conda install -c conda-forge jupyterlab jupyterlab-r-notifications
+```
+
+The notifications come from the R package
+[jupyter.notifications](https://github.com/r-jupyter/jupyter.notifications),
+which is installed separately. To install the extension from source, see the
+[Contributing Guide](CONTRIBUTING.md).
 
 ## Contributing
 
