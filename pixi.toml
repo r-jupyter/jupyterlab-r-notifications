@@ -1,7 +1,7 @@
 # The tools to build, test and try the extension: pixi run <task>.
 #
 # The preview environment runs the extension with R: it has the xeus-r
-# kernel and hera, installs the R packages of preview/pins.txt and the extension from
+# kernel and jupyter.notifications, and installs the extension from
 # this checkout, to try examples/notifications.ipynb, test it with
 # Playwright, and take the README's screenshots.
 [workspace]
@@ -29,23 +29,17 @@ lint = { cmd = "jlpm lint:check", depends-on = ["install"] }
 platforms = ["linux-64", "osx-64", "osx-arm64"]
 
 [feature.preview.dependencies]
-# The kernel, and hera, its package for R code: the released ones.
+# The kernel, hera, its package for R code, and jupyter.notifications: the
+# released ones.
 xeus-r = ">=1.0.0,<2"
 r-hera = ">=1.0.0,<2"
-# R, and the packages that jupyter.notifications imports.
+"r-jupyter.notifications" = ">=0.1.0,<0.2"
 r-base = ">=4.6"
-r-cli = "*"
-r-jsonlite = "*"
-r-r6 = "*"
-r-rlang = "*"
-r-withr = "*"
 # JupyterLab, and building the extension.
 jupyterlab = ">=4.7,<5"
 hatchling = "*"
 hatch-jupyter-builder = "*"
 hatch-nodejs-version = "*"
-# Fetching the sources of preview/pins.txt.
-curl = "*"
 
 [feature.preview.activation.env]
 # Keep the preview apart from your own Jupyter and R setup: its settings,
@@ -57,7 +51,7 @@ R_ENVIRON_USER = "/dev/null"
 R_PROFILE_USER = "/dev/null"
 
 [feature.preview.tasks]
-preview-setup = { cmd = "bash preview/setup.sh", description = "Install the R packages of preview/pins.txt, and the extension from this checkout" }
+preview-setup = { cmd = "bash preview/setup.sh", description = "Install the extension from this checkout" }
 preview = { cmd = "jupyter lab examples/notifications.ipynb", depends-on = ["preview-setup"], description = "Open the example notebook in JupyterLab, with R" }
 preview-test = { cmd = "bash preview/test.sh", depends-on = ["preview-setup"], description = "Run the example notebook in JupyterLab, with Playwright" }
 media = { cmd = "bash preview/test.sh --grep @media", depends-on = ["preview-setup"], description = "Take the README's screenshots, in docs/" }

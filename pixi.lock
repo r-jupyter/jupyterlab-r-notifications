@@ -761,6 +761,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2026.6-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.15-9_cp315.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-hera-1.0.0-hc364b38_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/r-jupyter.notifications-0.1.0-hc364b38_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-r6-2.6.1-r46hacb3a79_2.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-withr-3.0.3-r46hacb3a79_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/referencing-0.37.0-pyhcf101f3_0.conda
@@ -879,6 +880,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2026.6-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.15-9_cp315.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-hera-1.0.0-hc364b38_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/r-jupyter.notifications-0.1.0-hc364b38_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-r6-2.6.1-r46hacb3a79_2.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-withr-3.0.3-r46hacb3a79_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/referencing-0.37.0-pyhcf101f3_0.conda
@@ -1110,6 +1112,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2026.6-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.15-9_cp315.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-hera-1.0.0-hc364b38_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/r-jupyter.notifications-0.1.0-hc364b38_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-r6-2.6.1-r46hacb3a79_2.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/r-withr-3.0.3-r46hacb3a79_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/referencing-0.37.0-pyhcf101f3_0.conda
@@ -4154,6 +4157,21 @@ packages:
   run_exports: {}
   size: 179473
   timestamp: 1798038473740
+- conda: https://conda.anaconda.org/conda-forge/noarch/r-jupyter.notifications-0.1.0-hc364b38_0.conda
+  sha256: 8096b3efe83f3559ed094137265566078d4d750bfed5d6d5e0248d4e9aaf763d
+  md5: 7cb31f2b81e5f2c09447d1ff37de8798
+  depends:
+  - r-base >=4.6
+  - r-cli
+  - r-hera >=1.0.0
+  - r-r6
+  - r-rlang
+  - r-base >=4.6,<4.7.0a0
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 115927
+  timestamp: 1798408113327
 - conda: https://conda.anaconda.org/conda-forge/noarch/r-r6-2.6.1-r46hacb3a79_2.conda
   sha256: 7a38ff57a7c07d0554dc23f100c2d81ea68b6b73574d70d2d4e07f65af45a41a
   md5: d4e61ba7d43fca0363d4b38f80bcebb2

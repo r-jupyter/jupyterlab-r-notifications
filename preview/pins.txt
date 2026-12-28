@@ -1,7 +1,0 @@
-# What the preview installs around the extension, in this order, and at
-# which commit. The extension itself is this checkout.
-#
-# xeus-r and hera are released: they come from conda-forge (pixi.toml).
-#
-# kind      repository                          commit
-r           r-jupyter/jupyter.notifications     571f17f6674d8b5cbfc41758595dedbe64675cab
