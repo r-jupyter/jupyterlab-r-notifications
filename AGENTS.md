@@ -27,8 +27,8 @@ See `CONTRIBUTING.md`: `jlpm build`, `jlpm test` (Jest), `jlpm lint:check`,
 and the Playwright tests in `ui-tests/`. Releases: `RELEASE.md`.
 
 The preview (`pixi run -e preview ...`, macOS and Linux) runs
-`examples/notifications.ipynb` with R: xeus-r, hera and jupyter.notifications
-at the commits of `preview/pins.txt`, and the extension from the checkout.
+`examples/notifications.ipynb` with R: the released xeus-r, hera and
+jupyter.notifications, from conda-forge, and the extension from the checkout.
 
 - `ui-tests/tests/`: the extension with a Python kernel in R's place, in
   `build.yml`.
@@ -41,8 +41,6 @@ at the commits of `preview/pins.txt`, and the extension from the checkout.
   `docs/`, and with `MEDIA_DIR` the figures of jupyter.notifications'
   articles. Take them again when the notebook, or how notifications look,
   changes, and update both.
-- Pins are commits of main branches, moved on purpose once the preview
-  passes with them.
 
 ## Invariants
 

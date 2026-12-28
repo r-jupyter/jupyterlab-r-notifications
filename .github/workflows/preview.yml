@@ -1,12 +1,12 @@
 name: Preview
 
 # Runs examples/notifications.ipynb in JupyterLab with R: the released
-# xeus-r and hera, jupyter.notifications at the commit of
-# preview/pins.txt, and the extension from this commit. The UI tests of
-# build.yml play R's part with Python; this checks both sides together.
+# xeus-r, hera and jupyter.notifications, from conda-forge, and the
+# extension from this commit. The UI tests of build.yml play R's part with
+# Python; this checks both sides together.
 #
 # It runs on main, every week
-# to learn when the pinned components stop working together, and on demand,
+# to learn when the components stop working together, and on demand,
 # for a pull request's branch: gh workflow run preview.yml --ref <branch>.
 
 on:

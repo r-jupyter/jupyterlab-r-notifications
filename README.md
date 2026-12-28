@@ -108,10 +108,9 @@ pixi run preview
 
 The first time, this takes a few minutes. It:
 
-1. installs R, JupyterLab, xeus-r and hera into `.pixi/`;
-2. installs jupyter.notifications, at the commit of [preview/pins.txt](preview/pins.txt);
-3. builds the extension from this folder, and installs it;
-4. starts JupyterLab, and opens the notebook in your browser.
+1. installs R, JupyterLab, xeus-r and jupyter.notifications into `.pixi/`;
+2. builds the extension from this folder, and installs it;
+3. starts JupyterLab, and opens the notebook in your browser.
 
 The next times, only the extension is built again, so that the preview
 shows your changes to it.
